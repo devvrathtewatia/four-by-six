@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four by Six</title>
+<meta name="description" content="Crop any photo to a 4:6 portrait under 2 MB. It all happens in your browser.">
+<meta name="theme-color" content="#120f33">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23ff5a36'/><rect x='7' y='4.5' width='10' height='15' rx='1' fill='white'/></svg>">
+<link rel="preload" href="sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<!-- data-state is "empty", "busy" or "ready". style.css shows and hides things based on it. -->
+<body data-state="empty">
+
+<!-- A tiny copy of the photo, stretched over the whole page as a soft background. -->
+<canvas id="backdrop" width="24" height="24" aria-hidden="true"></canvas>
+
+<header>
+  <p id="brand">Four by Six</p>
+  <h1>Any photo, cut to 4:6</h1>
+  <p id="intro">A sharp portrait under 2 MB. Your photo never leaves this device.</p>
+</header>
+
+<main>
+  <!-- The 4:6 window. Whatever sticks out of it is dimmed, and gets cut off. -->
+  <div id="frame">
+    <img id="scene" src="scene.svg" alt="">
+    <canvas id="photo" hidden></canvas>
+    <div id="grid" aria-hidden="true"></div>
+    <span class="side" id="four" aria-hidden="true">4</span>
+    <span class="side" id="six" aria-hidden="true">6</span>
+  </div>
+  <p id="busy" role="status"></p>
+</main>
+
+<section id="controls">
+  <p id="error" role="alert"></p>
+
+  <div id="result">
+    <p id="sizes"><span id="before-size"></span> <svg viewBox="0 0 40 24" aria-label="became"><path d="M2 12h34M26 3l10 9-10 9"/></svg> <strong id="after-size"></strong></p>
+
+    <!-- Both bars are drawn to the same scale. The line marks the 2 MB limit. -->
+    <div id="bars" aria-hidden="true">
+      <i id="before-bar"></i>
+      <i id="after-bar"></i>
+      <span id="limit">2 MB limit</span>
+    </div>
+    <p id="details"></p>
+
+    <label id="zoom-row" for="zoom">Zoom <input id="zoom" type="range" min="1" max="2" step="0.01" value="1"></label>
+    <a id="download" class="button main">Download photo</a>
+  </div>
+
+  <input id="file" type="file" accept="image/*,.heic,.heif">
+  <label for="file" id="choose" class="button main">Choose a photo</label>
+
+  <div id="samples">
+    <p>No photo handy? Try one of these:</p>
+    <button type="button" data-sample="sample-sideways.heic">Sideways HEIC</button>
+    <button type="button" data-sample="sample-panorama.jpg">Panorama</button>
+    <button type="button" data-sample="sample-transparent.png">See-through</button>
+  </div>
+</section>
+
+<script src="photo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
