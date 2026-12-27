@@ -203,7 +203,9 @@ h1 {
 #limit { position: absolute; top: -4px; height: 28px; padding: 13px 0 0 6px; border: 0 solid #fff; border-left-width: 2px; font-size: 14px; line-height: 1; white-space: nowrap; }
 #limit.flip { padding: 13px 6px 0 0; border-width: 0 2px 0 0; translate: -100%; }
 
-#details { margin-top: 12px; font-size: 16px; }
+#details { margin-top: 12px; }
+#details, #soft, #how { font-size: 16px; }
+#soft { font-weight: 800; }
 #zoom-row { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; font-weight: 700; }
 #zoom { flex: 1; min-width: 0; height: 44px; accent-color: var(--coral); cursor: pointer; }
 
