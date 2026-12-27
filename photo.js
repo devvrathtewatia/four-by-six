@@ -77,13 +77,16 @@ async function openWithBrowser(file) {
 function openWithConverter(file, onProgress) {
   return new Promise((resolve, reject) => {
     const worker = new Worker("heic-worker.js");
-    const fail = () => {
+    const fail = (reason, converterReady) => {
       worker.terminate();
-      reject(new PhotoError("Couldn't convert this HEIC. Try again, or send the photo to yourself as a JPG."));
+      console.error("HEIC converter:", reason); // the real error, so we can actually debug it
+      reject(new PhotoError(converterReady
+        ? "Couldn't read this HEIC. Try another one, or send the photo to yourself as a JPG."
+        : "The HEIC converter didn't load. Refresh the page and try again."));
     };
-    worker.onerror = fail;
+    worker.onerror = (event) => fail(event.message || "heic-worker.js didn't load", false);
     worker.onmessage = ({ data }) => {
-      if (data.error) return fail();
+      if (data.error) return fail(data.error, data.converterReady);
       if (data.progress) return onProgress(data.progress);
       worker.terminate(); // done with it, this frees the memory the full-size photo was using
       const { bitmap, width, height } = data;

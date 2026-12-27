@@ -4,10 +4,12 @@
 importScripts("photo.js"); // for workingSize()
 
 onmessage = async ({ data: file }) => {
+  let converterReady = false;
   try {
     postMessage({ progress: "Getting the HEIC converter…" });
     importScripts("libheif.js");
     const converter = await libheif({ locateFile: (name) => name });
+    converterReady = true;
 
     postMessage({ progress: "Converting your HEIC photo…" });
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -19,7 +21,7 @@ onmessage = async ({ data: file }) => {
     const height = image.get_height();
 
     // Full size here: 4 bytes for every pixel, so 48 megapixels needs about 190 MB.
-    const pixels = new ImageData(width, height, { colorSpace: colorSpaceOf(bytes) });
+    const pixels = emptyPixels(width, height, colorSpaceOf(bytes));
     await new Promise((done, fail) => {
       image.display(pixels, (result) => (result ? done() : fail(new Error("Couldn't read the photo"))));
     });
@@ -30,12 +32,23 @@ onmessage = async ({ data: file }) => {
       resizeWidth: small.width,
       resizeHeight: small.height,
       resizeQuality: "high",
-    });
+    }).catch(() => createImageBitmap(pixels)); // can't shrink here? The page will do it instead
     postMessage({ bitmap, width, height }, [bitmap]);
   } catch (error) {
-    postMessage({ error: String(error) });
+    // Say which step failed: downloading the converter, or reading the photo.
+    postMessage({ error: String(error), converterReady });
   }
 };
+
+// Many Firefox versions give an error if you name a colour space here.
+// For those we leave it out: the photo still opens, but iPhone colours look a little duller.
+function emptyPixels(width, height, colorSpace) {
+  try {
+    return new ImageData(width, height, { colorSpace });
+  } catch {
+    return new ImageData(width, height);
+  }
+}
 
 // iPhones save colours in "Display P3". Without this check, they would come out dull.
 // The name sits near the start of the file, with a zero byte before each letter.
