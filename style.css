@@ -1,0 +1,231 @@
+@font-face { font-family: Sofia; src: url(sofia-sans.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Sofia Tall"; src: url(sofia-sans-extra-condensed.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --night: #120f33;
+  --coral: #ff5a36;
+  --frame-height: clamp(270px, 42svh, 480px);
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+html { overflow: hidden auto; } /* the page can scroll down, never sideways */
+
+/* ---------- Layout: phone first, everything in one column ---------- */
+
+body {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template: "title" auto "photo" 1fr "controls" auto / minmax(0, 1fr);
+  gap: 22px;
+  padding: 18px 20px 22px;
+  overflow: hidden;           /* clips the parts of the photo that stick out */
+  isolation: isolate;
+  background: var(--night);
+  color: #fff;
+  font: 500 17px/1.4 Sofia, system-ui, sans-serif;
+}
+
+header { grid-area: title; z-index: 1; }
+main { grid-area: photo; padding-top: 16px; display: grid; place-items: center; }
+#controls { grid-area: controls; z-index: 1; }
+
+/* ---------- Words ---------- */
+
+#brand { font-weight: 800; }
+#brand::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  aspect-ratio: 4 / 6;
+  margin-right: 9px;
+  border-radius: 2px;
+  background: var(--coral);
+  vertical-align: -3px;
+}
+h1 {
+  margin-top: 12px;
+  font: 850 clamp(68px, 21vw, 104px)/.8 "Sofia Tall", Impact, sans-serif;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+#intro { margin-top: 14px; max-width: 34ch; }
+
+/* ---------- The photo ---------- */
+
+#backdrop { position: absolute; inset: -40px; z-index: -2; width: calc(100% + 80px); height: calc(100% + 80px); filter: blur(24px); }
+
+#frame { position: relative; height: var(--frame-height); aspect-ratio: 4 / 6; z-index: -1; }
+[data-state=ready] #frame { z-index: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+[data-state=ready] #frame.dragging { cursor: grabbing; }
+
+/* The scene is big enough to fill the page from wherever the frame is. */
+#scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(200vw, 210svh);
+  max-width: none;
+  aspect-ratio: 2;
+  transform: translate(-50%, -50%);
+}
+#photo { position: absolute; max-width: none; background: #fff; }
+#photo.new { animation: arrive .7s cubic-bezier(.2, .8, .2, 1); }
+@keyframes arrive { from { opacity: 0; scale: 1.06; } }
+
+/* The huge shadow is what dims everything outside the 4:6 window. */
+#frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 300vmax rgb(18 15 51 / .7);
+  pointer-events: none;
+}
+#frame:focus { outline: none; }
+#frame:focus-visible::after { outline: 5px solid var(--coral); }
+
+/* "4" along the top and "6" down the side, like a measured drawing. */
+.side {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 22px/1 "Sofia Tall", sans-serif;
+  pointer-events: none;
+}
+.side::before, .side::after { content: ""; flex: 1; border: 0 solid rgb(255 255 255 / .6); }
+#four { inset: auto 0 calc(100% + 9px); }
+#four::before, #four::after { border-top-width: 1.5px; }
+#six { inset: 0 auto 0 calc(100% + 10px); flex-direction: column; }
+#six::before, #six::after { border-left-width: 1.5px; }
+
+/* Rule-of-thirds lines, only while dragging or zooming. */
+#grid {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity .2s;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #0000 33.2%, #fff9 33.2% 33.5%, #0000 33.5% 66.5%, #fff9 66.5% 66.8%, #0000 66.8%),
+    linear-gradient(#0000 33.2%, #fff9 33.2% 33.4%, #0000 33.4% 66.6%, #fff9 66.6% 66.8%, #0000 66.8%);
+}
+.moving #grid { opacity: 1; }
+
+/* While it works, a bright line sweeps down the frame. */
+[data-state=busy] #grid {
+  opacity: 1;
+  background: linear-gradient(#fff0, #fff6 96%, #fff 96%) 0 0 / 100% 45% no-repeat;
+  animation: sweep 1.5s ease-in-out infinite;
+}
+@keyframes sweep { from { background-position: 0 -90%; } to { background-position: 0 190%; } }
+
+#busy {
+  grid-area: 1 / 1;
+  padding: 11px 20px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--night);
+  font-weight: 700;
+  z-index: 2;
+}
+#busy:empty { display: none; }
+#frame { grid-area: 1 / 1; }
+
+/* ---------- Buttons ---------- */
+
+.button {
+  display: block;
+  padding: 17px 24px;
+  border: 2px solid #fff;
+  border-radius: 99px;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: scale .15s, background .15s;
+}
+.main { border-color: var(--coral); background: var(--coral); color: #1d0a12; }
+.main:hover { background: #ff7455; }
+.button:active { scale: .97; }
+#download:not([href]) { opacity: .5; cursor: wait; }
+
+/* Hidden from view, but still reachable by keyboard and screen readers. */
+#file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+:is(.button, #samples button, #zoom):focus-visible, #file:focus-visible + .button { outline: 3px solid #fff; outline-offset: 3px; }
+
+#samples { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin-top: 14px; font-size: 16px; }
+#samples p { width: 100%; text-align: center; }
+#samples button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--coral);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+#samples button:hover { text-decoration-color: #fff; }
+
+#error { margin-bottom: 14px; padding: 13px 18px; border-radius: 14px; background: #fff; color: var(--night); font-weight: 600; }
+#error:empty { display: none; }
+
+/* ---------- The result ---------- */
+
+#result { display: none; }
+[data-state=ready] #result { display: block; }
+[data-state=ready] :is(h1, #intro, #samples p) { display: none; }
+[data-state=ready] #choose { margin-top: 10px; padding-block: 13px; border-color: #fff; background: none; color: #fff; }
+[data-state=busy] #controls { opacity: .45; pointer-events: none; }
+
+#sizes { display: flex; align-items: center; gap: .22em; font: 800 clamp(44px, 13.4vw, 60px)/.85 "Sofia Tall", Impact, sans-serif; white-space: nowrap; }
+#sizes svg { flex: none; width: .62em; fill: none; stroke: var(--coral); stroke-width: 5; }
+
+#bars { position: relative; display: grid; gap: 4px; margin-top: 12px; }
+#bars i { height: 8px; min-width: 4px; border-radius: 9px; background: rgb(255 255 255 / .55); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+#bars #after-bar { background: var(--coral); }
+#limit { position: absolute; top: -4px; height: 28px; padding: 13px 0 0 6px; border: 0 solid #fff; border-left-width: 2px; font-size: 14px; line-height: 1; white-space: nowrap; }
+#limit.flip { padding: 13px 6px 0 0; border-width: 0 2px 0 0; translate: -100%; }
+
+#details { margin-top: 12px; font-size: 16px; }
+#zoom-row { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; font-weight: 700; }
+#zoom { flex: 1; min-width: 0; height: 44px; accent-color: var(--coral); cursor: pointer; }
+
+/* ---------- Wide screens: words on the left, photo on the right ---------- */
+
+@media (min-width: 860px) {
+  :root { --frame-height: min(74svh, 780px); }
+  body {
+    grid-template: "title photo" 1fr "controls photo" auto / minmax(360px, 5fr) 7fr;
+    gap: 28px 40px;
+    padding: clamp(28px, 5vh, 56px) clamp(32px, 5vw, 88px);
+  }
+  main { padding-top: 0; }
+  header { display: flex; flex-direction: column; }
+  h1 { margin-top: auto; font-size: clamp(100px, 10vw, 200px); }
+  #intro { margin-top: 24px; font-size: 21px; }
+  #controls { max-width: 460px; }
+  #sizes { font-size: clamp(56px, 5vw, 74px); }
+  #samples { justify-content: start; }
+  #samples p { text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
